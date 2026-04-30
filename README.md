@@ -1,15 +1,13 @@
-# Deploy — GMod Servers
+# game-server
 
 Docker Compose stack for running multiple GMod backend servers using the [IPS-Hosting](https://github.com/IPS-Hosting) base image.
 
-- Connection to Proxy:
-
 ```mermaid
 graph TB
-    Internet["Internet"] --> Proxy["sv-proxy :27015<br/>(public)"]
-    Proxy --> B1["lobby :27016<br/>default=true, GSLT"]
-    Proxy --> B2["darkrp-1 :27017<br/>sv_lan 1"]
-    Proxy --> B3["darkrp-2 :27018<br/>sv_lan 1"]
+    Internet["Internet"] --> Proxy["sv-proxy :27015<br/>(public) GSLT"]
+    Proxy --> B1["hive_1 :27016<br/>GSLT default=true"]
+    Proxy --> B2["hive_2 :27017<br/>GSLT"]
+    Proxy --> B3["hive_3 :27018<br/>GSLT"]
 
     style Proxy stroke:#333,stroke-width:2px
     style B1 stroke:#393,stroke-width:1px
@@ -17,52 +15,43 @@ graph TB
     style B3 stroke:#393,stroke-width:1px
 ```
 
----
-
 ## Directory Layout
 
-```bash
-deploy/
-  docker-compose.yml          # Proxy + server definitions
-  .env.example                # GSLT token template (copy to .env)
-  certs/                      # folder for certificate stuff
-  gmod-server/
-    Dockerfile                # Extends ipshosting/game-gmod:v3
-    entrypoint-wrapper.sh     # Runtime file sync + arg injection
-    addons/                   # .gma files or legacy folder addons
-    cfg/                      # server.cfg, autoexec.cfg overrides
+```text
+Dockerfile                # Extends ipshosting/game-gmod:v3
+entrypoint-wrapper.sh     # Runtime file sync + arg injection
+docker-compose.yml        # Server definitions
+.env.example              # GSLT token template (copy to .env)
+gmod-server/
+  addons/                 # .gma files or legacy folder addons
+  cfg/                    # server.cfg, autoexec.cfg overrides
+  lua_bin/                # binary modules
+  lua_autorun_sv/         # server autorun scripts
 ```
-
----
 
 ## Addon & Config Lifecycle
 
-The base IPS image declares `VOLUME /home/ips-hosting`, which means files `COPY`'d there at build time get ignored once the volume exists. To work around this, the custom Dockerfile stages files into `/ips-hosting/staged/` (outside the volume). On every container start, `entrypoint-wrapper.sh` syncs them into the running server with `rsync`:
+The IPS base image declares `VOLUME /home/ips-hosting`, so files `COPY`'d there at build time are ignored once the volume exists. The Dockerfile stages files into `/ips-hosting/staged/` instead, and `entrypoint-wrapper.sh` syncs them on every container start:
 
-| Path | rsync flags | Semantics |
+| Path | Flags | Semantics |
 | --- | --- | --- |
-| `addons/` | `--delete` | **Image = source of truth.** Added, updated, and deleted addons in the image are reflected in the volume. |
-| `cfg/` | *(overlay)* | Your config files overwrite existing ones, but server-generated files (`banned_user.cfg`, etc.) are preserved. |
-
----
+| `addons/` | `--delete` | Image is source of truth — additions, updates, and deletions are reflected in the volume |
+| `lua_bin/` | `--delete` | Same — binary modules are fully managed by the image |
+| `lua_autorun_sv/` | `--delete` | Same — server autorun scripts are fully managed by the image |
+| `cfg/` | overlay | Config files overwrite existing ones; server-generated files (`banned_user.cfg`, etc.) are preserved |
 
 ## Adding a Server
 
-1. Copy a server block in `docker-compose.yml`, change name / ports / env, add certs
-
----
+Copy a server block in `docker-compose.yml`, change name / ports / env, add certs.
 
 ## Environment Variables
 
-Each server is configured entirely via env vars (`GAME_PORT`, `MAP`, `GAMEMODE`, `GSLT`, etc.) — see the compose file for the full list.
-
-| Variable | Source | Description |
-| --- | --- | --- |
-| `GAME_PORT`, `MAP`, `GAMEMODE`, `MAX_PLAYERS`, `GSLT`, `TICKRATE`, … | IPS base image | Standard SRCDS settings |
-| `EXTRA_ARGS` | Wrapper entrypoint | Arbitrary extra srcds launch arguments (e.g. `+sv_lan 1`) |
-
----
+| Variable | Description |
+| --- | --- |
+| `GAME_PORT`, `MAP`, `GAMEMODE`, `MAX_PLAYERS`, `GSLT`, `TICKRATE`, … | Standard SRCDS settings (IPS base image) |
+| `HOST_WORKSHOP_COLLECTION` | Steam Workshop collection ID to mount on startup |
+| `EXTRA_ARGS` | Extra srcds launch arguments (e.g. `+sv_lan 1`) |
 
 ## Notes
 
-- **Async stdout**: `-condebug` blocks the main thread on every console print (synchronous file I/O + flush). If this becomes a bottleneck with chatty addons, consider [gmsv_async_stdout](https://github.com/WilliamVenner/gmsv_async_stdout) — it offloads console.log writes to a background thread (~95% faster). Trade-off: `docker logs` and `docker attach` output go silent once the module loads; use `tail -f console.log` instead.
+**Async stdout**: `-condebug` blocks the main thread on every console print. With chatty addons, consider [gmsv_async_stdout](https://github.com/WilliamVenner/gmsv_async_stdout) — offloads writes to a background thread. Trade-off: `docker logs`/`docker attach` go silent; use `tail -f console.log` instead.
