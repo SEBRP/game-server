@@ -1,0 +1,3 @@
+# Place addon files here (.gma or legacy folder addons).
+# They are COPY'd into the Docker image at build time.
+# All servers using this image will have these addons.

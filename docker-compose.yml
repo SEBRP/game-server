@@ -1,0 +1,170 @@
+# Pin a specific version via .env or inline:
+#   GMOD_SERVER_TAG=v1.0.0 docker compose -f game-server/docker-compose.yml up -d
+#
+# Adding a server:
+#   1. Copy a service block below, change name/ports/env
+#   2. Add matching [[server]] entry in config.toml
+#   3. docker compose up -d
+#
+# Port convention: each server's GAME_PORT is mapped 1:1 inside/outside the
+# container — srcds announces its bound port to clients, so internal != external
+# would break direct connect.
+
+services:
+
+  hive_1:
+    container_name: hive_1
+    image: ghcr.io/sebrp/gmod-server:${GMOD_SERVER_TAG:-latest}
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    ports:
+      - "27016:27016/udp"
+      - "27016:27016/tcp"
+    environment:
+      GAME_PORT: "27016"
+      MAX_PLAYERS: "128"
+      MAP: "gm_construct"
+      GAMEMODE: "sandbox"
+      GSLT: "${HIVE_1}"
+      TICKRATE: "33"
+      DISABLELUAREFRESH: "true"
+      MULTISERVER_DAEMON_ADDR: "203.0.113.10:50051"
+      MULTISERVER_SERVER_ID: "hive_1"
+      # EXTRA_ARGS: "+sv_lan 0"
+    volumes:
+      - hive_1_data:/home/ips-hosting
+      - shared_content:/ips-hosting/shared-content
+      - ./certs/hive_1:/ips-hosting/staged-certs:ro
+      - ./gmod-server:/ips-hosting/external-shared:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/gmod-ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 40
+      start_period: 600s
+    logging:
+      driver: local
+      options:
+        max-size: "50m"
+        max-file: "10"
+    networks:
+      - multiserver
+
+  hive_2:
+    container_name: hive_2
+    image: ghcr.io/sebrp/gmod-server:${GMOD_SERVER_TAG:-latest}
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+    depends_on:
+      hive_1:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    ports:
+      - "27017:27017/udp"
+      - "27017:27017/tcp"
+    environment:
+      GAME_PORT: "27017"
+      MAX_PLAYERS: "128"
+      MAP: "gm_construct"
+      GAMEMODE: "sandbox"
+      GSLT: "${HIVE_2}"
+      TICKRATE: "33"
+      DISABLELUAREFRESH: "true"
+      MULTISERVER_DAEMON_ADDR: "203.0.113.10:50051"
+      MULTISERVER_SERVER_ID: "hive_2"
+      # EXTRA_ARGS: "+sv_lan 0"
+    volumes:
+      - hive_2_data:/home/ips-hosting
+      - shared_content:/ips-hosting/shared-content
+      - ./certs/hive_2:/ips-hosting/staged-certs:ro
+      - ./gmod-server:/ips-hosting/external-shared:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/gmod-ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 40
+      start_period: 600s
+    logging:
+      driver: local
+      options:
+        max-size: "50m"
+        max-file: "10"
+    networks:
+      - multiserver
+
+  hive_3:
+    container_name: hive_3
+    image: ghcr.io/sebrp/gmod-server:${GMOD_SERVER_TAG:-latest}
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+    depends_on:
+      hive_2:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    ports:
+      - "27018:27018/udp"
+      - "27018:27018/tcp"
+    environment:
+      GAME_PORT: "27018"
+      MAX_PLAYERS: "128"
+      MAP: "gm_construct"
+      GAMEMODE: "sandbox"
+      GSLT: "${HIVE_3}"
+      TICKRATE: "33"
+      DISABLELUAREFRESH: "true"
+      MULTISERVER_DAEMON_ADDR: "203.0.113.10:50051"
+      MULTISERVER_SERVER_ID: "hive_3"
+      # EXTRA_ARGS: "+sv_lan 0"
+    volumes:
+      - hive_3_data:/home/ips-hosting
+      - shared_content:/ips-hosting/shared-content
+      - ./certs/hive_3:/ips-hosting/staged-certs:ro
+      - ./gmod-server:/ips-hosting/external-shared:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/gmod-ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 40
+      start_period: 600s
+    logging:
+      driver: local
+      options:
+        max-size: "50m"
+        max-file: "10"
+    networks:
+      - multiserver
+
+volumes:
+  hive_1_data:
+  hive_2_data:
+  hive_3_data:
+  shared_content:
+
+networks:
+  multiserver:
+    external: true
