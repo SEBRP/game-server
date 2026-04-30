@@ -39,6 +39,8 @@ services:
       DISABLELUAREFRESH: "true"
       MULTISERVER_DAEMON_ADDR: "203.0.113.10:50051"
       MULTISERVER_SERVER_ID: "hive_1"
+      VOICE_RELAY_ADDR: "127.0.0.1"
+      VOICE_RELAY_PORT: "4000"
       # EXTRA_ARGS: "+sv_lan 0"
     volumes:
       - hive_1_data:/home/ips-hosting
@@ -89,6 +91,8 @@ services:
       DISABLELUAREFRESH: "true"
       MULTISERVER_DAEMON_ADDR: "203.0.113.10:50051"
       MULTISERVER_SERVER_ID: "hive_2"
+      VOICE_RELAY_ADDR: "127.0.0.1"
+      VOICE_RELAY_PORT: "4000"
       # EXTRA_ARGS: "+sv_lan 0"
     volumes:
       - hive_2_data:/home/ips-hosting
@@ -139,6 +143,8 @@ services:
       DISABLELUAREFRESH: "true"
       MULTISERVER_DAEMON_ADDR: "203.0.113.10:50051"
       MULTISERVER_SERVER_ID: "hive_3"
+      VOICE_RELAY_ADDR: "127.0.0.1"
+      VOICE_RELAY_PORT: "4000"
       # EXTRA_ARGS: "+sv_lan 0"
     volumes:
       - hive_3_data:/home/ips-hosting
