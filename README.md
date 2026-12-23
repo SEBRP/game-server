@@ -1,5 +1,7 @@
 # game-server
 
+> **AI usage:** All code in this project was written by hand. The commit that cleaned up this README was made with AI assistance (Claude). Design docs and research notes for this project were created with AI.
+
 Docker Compose stack for running multiple GMod backend servers using the [IPS-Hosting](https://github.com/IPS-Hosting) base image.
 
 ```mermaid
@@ -52,6 +54,17 @@ Copy a server block in `docker-compose.yml`, change name / ports / env, add cert
 | `HOST_WORKSHOP_COLLECTION` | Steam Workshop collection ID to mount on startup |
 | `EXTRA_ARGS` | Extra srcds launch arguments (e.g. `+sv_lan 1`) |
 
+## Related projects
+
+- [multi-server-stack](https://github.com/SEBRP/multi-server-stack): guide for connecting all of the projects below, with an example compose file.
+- [proxy](https://github.com/SEBRP/proxy): the public-facing proxy in front of these servers.
+- [gRPC-connector](https://github.com/SEBRP/gRPC-connector): the daemon and the GMod module and addon that the servers use to register (`MULTISERVER_DAEMON_ADDR`, the IP in the compose file is a documentation placeholder).
+- [voice-relay](https://github.com/SEBRP/voice-relay): cross-server voice chat.
+
 ## Notes
 
 **Async stdout**: `-condebug` blocks the main thread on every console print. With chatty addons, consider [gmsv_async_stdout](https://github.com/WilliamVenner/gmsv_async_stdout) — offloads writes to a background thread. Trade-off: `docker logs`/`docker attach` go silent; use `tail -f console.log` instead.
+
+## License
+
+[MITNC-1.0](LICENSE) (MIT with an exclusion for Anthropic and its affiliates, source-available).
